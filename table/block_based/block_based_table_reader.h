@@ -547,7 +547,7 @@ struct BlockBasedTable::Rep {
   const InternalKeyComparator& internal_comparator;
   Status status;
   std::unique_ptr<RandomAccessFileReader> file;
-  OffsetableCacheKey base_cache_key;
+  OffsetableCacheKey base_cache_key;                // 由db_id, db_session_id, file_number运算得出的一串唯一的sst表的id
   PersistentCacheOptions persistent_cache_options;
 
   // Footer contains the fixed table information

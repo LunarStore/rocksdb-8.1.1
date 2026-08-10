@@ -261,6 +261,25 @@ class LRUHandleTable {
   MemoryAllocator* const allocator_;
 };
 
+
+/**
+ * 一个cache块有四种种状态:
+ *  1. 没外界使用在cache当中: ref为0, 会在hash表和lru_当中同时存在. 
+ *  2. 有外界使用在cahce当中, ref大于0, 会在hash表当中, 但不会在lru_.
+ *  3. 有外界使用不在cache当中, ref大于0, 不会在hash表和lru_当中.
+ *  4. 没有外界使用并且不在cache当中, ref为0, 在释放时会调用free函数释放内存.
+ * 
+ * usage_和lru_usage_区别: 前者包含所有cache大小(1/2/3三种状态的cache, 也即存在于内存
+ * 当中的所有cache. lru_usage_只包含1这一种状态的cache. (空闲cache
+ * 
+ * lru_bottom_pri_和lru_low_pri_均会指向空闲链表lru_当中某一个元素. 
+ * 
+ * lru_.next  -> ... -> ...   ->  ...     ->      ...
+ *                ^                 ^               ^
+ *                |                 |               |
+ *          lru_bottom_pri_(低)     lru_low_pri_(中)    lru_.prev(高优先级)
+ * 
+*/
 // A single shard of sharded cache.
 class ALIGN_AS(CACHE_LINE_SIZE) LRUCacheShard final : public CacheShardBase {
  public:

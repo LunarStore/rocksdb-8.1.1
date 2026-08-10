@@ -554,6 +554,10 @@ class MemTable {
   std::atomic<uint64_t> num_entries_;
   std::atomic<uint64_t> num_deletes_;
 
+  /**
+   * 1. 用户配置的 MemTable 最大大小
+   * 2. 当 MemTable 接近这个大小时应该刷盘
+   */
   // Dynamically changeable memtable option
   std::atomic<size_t> write_buffer_size_;
 

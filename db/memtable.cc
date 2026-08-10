@@ -169,6 +169,11 @@ size_t MemTable::ApproximateMemoryUsage() {
   return total_usage;
 }
 
+/**
+ *  保证最大限度利用内存空间的前提下
+ *  在memtable达到设定的阈值时，判断
+ *  memtable是否应该压缩落盘了。 
+ */
 bool MemTable::ShouldFlushNow() {
   size_t write_buffer_size = write_buffer_size_.load(std::memory_order_relaxed);
   // In a lot of times, we cannot allocate arena blocks that exactly matches the
@@ -839,7 +844,7 @@ Status MemTable::Add(SequenceNumber s, ValueType type,
         earliest_seqno_.load(std::memory_order_relaxed);
     while (
         (cur_earliest_seqno == kMaxSequenceNumber || s < cur_earliest_seqno) &&
-        !first_seqno_.compare_exchange_weak(cur_earliest_seqno, s)) {
+        !earliest_seqno_.compare_exchange_weak(cur_earliest_seqno, s)) {
     }
   }
   if (type == kTypeRangeDeletion) {

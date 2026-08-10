@@ -195,6 +195,10 @@ inline bool DynamicBloom::DoubleProbe(uint32_t h32, size_t byte_offset) const {
 
 template <typename OrFunc>
 inline void DynamicBloom::AddHash(uint32_t h32, const OrFunc& or_func) {
+  /**
+   * 注意：此处FastRange32传参有误。
+   * 新版本代码已修复。
+   */
   size_t a = FastRange32(kLen, h32);
   PREFETCH(data_ + a, 0, 3);
   // Expand/remix with 64-bit golden ratio

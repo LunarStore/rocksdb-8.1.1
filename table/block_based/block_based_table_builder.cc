@@ -684,14 +684,17 @@ struct BlockBasedTableBuilder::ParallelCompressionRep {
     // Estimate file size when a block is about to be emitted to
     // compression thread
     void EmitBlock(uint64_t uncomp_block_size, uint64_t curr_file_size) {
+      // 还未压缩的字节数
       uint64_t new_uncomp_bytes_inflight =
           uncomp_bytes_inflight.fetch_add(uncomp_block_size,
                                           std::memory_order_relaxed) +
           uncomp_block_size;
 
+      // 还未压缩的块数
       uint64_t new_blocks_inflight =
           blocks_inflight.fetch_add(1, std::memory_order_relaxed) + 1;
 
+      // 预估文件大小
       estimated_file_size.store(
           curr_file_size +
               static_cast<uint64_t>(
@@ -706,6 +709,7 @@ struct BlockBasedTableBuilder::ParallelCompressionRep {
     void ReapBlock(uint64_t compressed_block_size, uint64_t curr_file_size) {
       assert(uncomp_bytes_curr_block_set);
 
+      // uncomp_bytes_compressed 代表总的未被压缩的datablock大小
       uint64_t new_uncomp_bytes_compressed =
           uncomp_bytes_compressed + uncomp_bytes_curr_block;
       assert(new_uncomp_bytes_compressed > 0);

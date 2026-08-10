@@ -136,6 +136,17 @@ class ShortenedIndexBuilder : public IndexBuilder {
         use_value_delta_encoding_(use_value_delta_encoding),
         include_first_key_(include_first_key),
         shortening_mode_(shortening_mode) {
+
+    /**
+     * 1. indexblock 基于block_builder(datablock也是)实现, 并且由于
+     *  value是固定格式, 所以对在构建时对value也是有压缩的.(datablock没有).
+     * 2. rocksdb对indexblock做了进一步压缩, leveldb当中仅有FindShortestInternalKeySeparator
+     *  这一步, rocksdb当中除这一步压缩外, 如果datablock之间的sep的userkey没有
+     *  相同的, 则indexblock的key值只会基于userkey来构建.代码AddIndexEntry实现
+     *  当中尽管同时构建了index_block_builder_和index_block_builder_without_seq_
+     *  两种版本, 但是构建过程当中一旦发现存在两个datablock的sep的userkey相同.
+     *  就会放弃index_block_builder_without_seq_的使用.
+    */
     // Making the default true will disable the feature for old versions
     seperator_is_key_plus_seq_ = (format_version <= 2);
   }
@@ -152,6 +163,10 @@ class ShortenedIndexBuilder : public IndexBuilder {
     if (first_key_in_next_block != nullptr) {
       if (shortening_mode_ !=
           BlockBasedTableOptions::IndexShorteningMode::kNoShortening) {
+
+        /**
+         * 保证大于等于真正的last_key且小于key的前提压缩last_key.
+        */
         FindShortestInternalKeySeparator(*comparator_->user_comparator(),
                                          last_key_in_current_block,
                                          *first_key_in_next_block);

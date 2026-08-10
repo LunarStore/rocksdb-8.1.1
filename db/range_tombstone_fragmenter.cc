@@ -94,11 +94,14 @@ void FragmentedRangeTombstoneList::FragmentTombstones(
     bool reached_next_start_key = false;
     for (; it != cur_end_keys.end() && !reached_next_start_key; ++it) {
       Slice cur_end_key = it->user_key;
+      // [a, a) @ seq100, 不删除任何元素, 直接跳过.
       if (icmp.user_comparator()->CompareWithoutTimestamp(cur_start_key,
                                                           cur_end_key) == 0) {
         // Empty tombstone.
         continue;
       }
+
+      // 下一起始位置和当前Fragment重叠.
       if (icmp.user_comparator()->CompareWithoutTimestamp(next_start_key,
                                                           cur_end_key) <= 0) {
         // All the end keys in [it, cur_end_keys.end()) are after

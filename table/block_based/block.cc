@@ -287,7 +287,22 @@ void DataBlockIter::SeekImpl(const Slice& target) {
   FindKeyAfterBinarySeek(seek_key, index, skip_linear_scan);
 }
 
+/**
+ * 
+*/
 void MetaBlockIter::SeekImpl(const Slice& target) {
+  /**
+   * 1. 先基本二分
+   *  a. 找到最后一个小于target的key.
+   *  b. 找到等于target的key(直接返回), 或者 block当中所有key都大于target(直接返回0).
+   * 2. 针对1b情况直接返回.针对1a情况执行FindKeyAfterBinarySeek线性查找
+   *  第一个大于等于target的key值然后返回.实在不存在大于target的情况下置
+   *  为无效.
+   * 
+   * 结果就是MetaBlockIter::SeekImpl函数返回第一个大于等于target的key, 如果
+   * 所有key都小于target(也就是迭代到了datablock的最后一个重启点的最后一个key)
+   * 返回无效迭代器.
+  */
   Slice seek_key = target;
   PERF_TIMER_GUARD(block_seek_nanos);
   if (data_ == nullptr) {  // Not init yet
@@ -763,6 +778,11 @@ bool BlockIter<TValue>::BinarySeek(const Slice& target, uint32_t* index,
   }
 
   *skip_linear_scan = false;
+
+  /**
+   * 二分查找最后一个小于等于target的重启点.
+   * 
+  */
   // Loop invariants:
   // - Restart key at index `left` is less than or equal to the target key. The
   //   sentinel index `-1` is considered to have a key that is less than all
@@ -942,6 +962,15 @@ uint32_t Block::NumRestarts() const {
   uint32_t block_footer = DecodeFixed32(data_ + size_ - sizeof(uint32_t));
   uint32_t num_restarts = block_footer;
   if (size_ > kMaxBlockSizeSupportedByHashIndex) {
+    /**
+     * 1. block在构建时可能会增加hash索引, 而在block调用finish时，如果
+     *  block的大小超过kMaxBlockSizeSupportedByHashIndex(64K 2^16), 就会
+     *  放弃增加hash索引. 所以在解析block时，如果block大小超过64K, 我们可以
+     *  认为它是kDataBlockBinarySearch类型. 直接返回foot即可.
+     * 2. 旧版本 RocksDB 创建的普通索引块可能具有：非常大的 num_restarts 值
+     * （例如 ≥ 0x80000000）这个值的最高位（MSB）恰好是 1, 如果新版本不加区分
+     *  地检查 MSB，会错误地将这种旧块识别为哈希索引块.
+    */
     // In BlockBuilder, we have ensured a block with HashIndex is less than
     // kMaxBlockSizeSupportedByHashIndex (64KiB).
     //
